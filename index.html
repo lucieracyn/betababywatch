@@ -1865,7 +1865,7 @@ a{color:#d97e54;text-decoration:none} a:hover{color:#e0b458}
   <div style="width:1360px;max-width:100%;display:flex;align-items:center;gap:14px;background:{{ themePanel }};border:2px solid {{ themeBorder }};padding:8px 14px;border-radius:4px">
     <div style="font-family:'Silkscreen','Pixelify Sans',monospace;font-size:18px;font-weight:700;color:{{ themeTitle }};letter-spacing:0.5px">BABY WATCH</div>
     <div title="build marker — confirms you're looking at the latest pushed version" style="font-family:'VT323',monospace;font-size:12px;color:#6a5f50">{{ buildTag }}</div>
-    <div style="font-family:'VT323',monospace;font-size:20px;color:#b3a48e">Day {{ dayN }} · {{ clock }}</div>
+    <div style="font-family:'VT323',monospace;font-size:20px;color:#b3a48e">Day {{ dayN }}/366 · {{ clock }}</div>
     <div style="font-family:'VT323',monospace;font-size:17px;color:var(--title);background:var(--inset);border:1px solid var(--border);border-radius:3px;padding:3px 8px">{{ diffBadge }}</div>
     <div style="display:flex;align-items:center;gap:6px;font-family:'VT323',monospace;font-size:20px;color:{{ weatherColor }}">{{ weatherIcon }}<span>{{ weatherLabel }}</span></div>
     <sc-if value="{{ showAway }}" hint-placeholder-val="{{ false }}">
@@ -1918,21 +1918,14 @@ a{color:#d97e54;text-decoration:none} a:hover{color:#e0b458}
           <div style="margin-top:4px;font-family:'VT323',monospace;font-size:15px;color:{{ bb.needC }};font-weight:{{ bb.needWeight }}">{{ bb.needTxt }}</div>
         </div>
       </sc-for>
-      <sc-for list="{{ roster }}" as="c" hint-placeholder-count="6">
-        <div onClick="{{ c.onSel }}" style="cursor:pointer;background:{{ c.bg }};border:2px solid {{ c.border }};border-radius:4px;padding:6px 10px;opacity:{{ c.op }};{{ c.urgentAnim }}">
-          <div style="display:flex;align-items:center;gap:8px">
-            <div style="width:20px;height:20px;border-radius:3px;background:{{ c.shirt }};border-top:7px solid {{ c.hair }};flex:none"></div>
-            <div style="font-size:14px;font-weight:700;flex:1">{{ c.name }}</div>
-            <sc-if value="{{ c.urgent }}" hint-placeholder-val="{{ false }}">
-              <div style="font-size:13px">🚨</div>
-            </sc-if>
-          </div>
-          <div style="margin-top:5px;height:8px;background:var(--inset);border:1px solid var(--border);border-radius:2px;overflow:hidden">
-            <div style="height:100%;width:{{ c.lifeW }};background:{{ c.lifeC }}"></div>
-          </div>
-          <div style="margin-top:3px;font-family:'VT323',monospace;font-size:15px;color:{{ c.statusC }}">{{ c.status }}</div>
+      <div style="background:var(--panel);border:2px solid var(--border);border-radius:4px;padding:10px 12px;min-height:380px;flex:1">
+        <div style="font-size:13px;color:#8a7d6a;letter-spacing:1px">EVENTS</div>
+        <div style="margin-top:6px;display:flex;flex-direction:column;gap:5px">
+          <sc-for list="{{ log }}" as="e" hint-placeholder-count="5">
+            <div style="font-family:'VT323',monospace;font-size:{{ e.sz }};font-weight:{{ e.wt }};line-height:1.3;color:{{ e.c }}">{{ e.msg }}</div>
+          </sc-for>
         </div>
-      </sc-for>
+      </div>
     </div>
     <div style="flex:none;position:relative">
       <canvas ref="{{ cvRef }}" width="800" height="640" onClick="{{ canvasClick }}" style="display:block;width:800px;height:640px;image-rendering:pixelated;border:2px solid var(--border);border-radius:4px;background:var(--inset);cursor:pointer"></canvas>
@@ -1987,21 +1980,31 @@ a{color:#d97e54;text-decoration:none} a:hover{color:#e0b458}
       </sc-if>
     </div>
     <div style="width:270px;display:flex;flex-direction:column;gap:8px;flex:none">
+      <div style="font-size:13px;color:#8a7d6a;letter-spacing:1px">FAMILY · tap to select</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <sc-for list="{{ roster }}" as="c" hint-placeholder-count="6">
+          <div onClick="{{ c.onSel }}" style="cursor:pointer;background:{{ c.bg }};border:2px solid {{ c.border }};border-radius:4px;padding:5px 7px;opacity:{{ c.op }};{{ c.urgentAnim }}">
+            <div style="display:flex;align-items:center;gap:5px">
+              <div style="width:14px;height:14px;border-radius:3px;background:{{ c.shirt }};border-top:5px solid {{ c.hair }};flex:none"></div>
+              <div style="font-size:12px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.name }}</div>
+              <sc-if value="{{ c.urgent }}" hint-placeholder-val="{{ false }}">
+                <div style="font-size:11px">🚨</div>
+              </sc-if>
+            </div>
+            <div style="margin-top:4px;height:6px;background:var(--inset);border:1px solid var(--border);border-radius:2px;overflow:hidden">
+              <div style="height:100%;width:{{ c.lifeW }};background:{{ c.lifeC }}"></div>
+            </div>
+            <div style="margin-top:3px;font-family:'VT323',monospace;font-size:13px;color:{{ c.statusC }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.status }}</div>
+          </div>
+        </sc-for>
+      </div>
       <div style="background:var(--panel);border:2px solid var(--border);border-radius:4px;padding:10px 12px">
-        <div style="font-size:13px;color:#8a7d6a;letter-spacing:1px">SELECTED</div>
+        <div style="font-size:13px;color:#8a7d6a;letter-spacing:1px">COMMANDS</div>
         <div style="font-size:19px;font-weight:700;color:var(--title);margin-top:2px">{{ selName }}</div>
         <div style="font-family:'VT323',monospace;font-size:16px;color:#b3a48e;margin-top:2px">{{ selInfo }}</div>
         <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px">
           <sc-for list="{{ commands }}" as="cmd" hint-placeholder-count="4">
             <button onClick="{{ cmd.on }}" disabled="{{ cmd.dis }}" style="font-family:'Silkscreen','Pixelify Sans',monospace;font-size:11px;font-weight:600;letter-spacing:0.4px;text-align:left;padding:7px 10px;cursor:pointer;border:2px solid {{ cmd.bc }};border-radius:3px;background:var(--btn);color:{{ cmd.fg }}" style-hover="border-color:var(--accent)">{{ cmd.label }}</button>
-          </sc-for>
-        </div>
-      </div>
-      <div style="background:var(--panel);border:2px solid var(--border);border-radius:4px;padding:10px 12px;min-height:220px">
-        <div style="font-size:13px;color:#8a7d6a;letter-spacing:1px">EVENTS</div>
-        <div style="margin-top:6px;display:flex;flex-direction:column;gap:3px">
-          <sc-for list="{{ log }}" as="e" hint-placeholder-count="5">
-            <div style="font-family:'VT323',monospace;font-size:16px;line-height:1.25;color:{{ e.c }}">{{ e.msg }}</div>
           </sc-for>
         </div>
       </div>
@@ -2147,7 +2150,7 @@ class Component extends DCLogic {
       tutStep: 0, tutActive: false, tutCmd: [],
       weekStart: 1, soloTriggers: [], mumOut: null,
       pantry: 100, mealTimes: [7.5, 12.5, 18.5], mealNames: ['breakfast', 'lunch', 'dinner'],
-      mealServed: [false, false, false], mealDue: -1, mealDueSince: 0, cooking: false, hotMeal: false, hotMealT: 0,
+      mealServed: [false, false, false], mealDue: -1, mealDueSince: 0, mealSkipped: null, cooking: false, hotMeal: false, hotMealT: 0,
       cleanDueDay: 2, cleanLeft: 0, cleanTotal: 3, cleanedToday: 0, washing: false, washT: 0, dadRunDays: [],
       plantsDry: false, plantsWaterDay: 4, wcOccupiedBy: null, stains: [],
       cars: [{ by: null, x: 150, col: '#c25b4a' }, { by: null, x: 250, col: '#3f6f8f' }],
@@ -2165,15 +2168,17 @@ class Component extends DCLogic {
       napPlan: [9.5, 14.5], nightFeeds: []
     };
     const spots = [[176, 214], [150, 232], [206, 232]];
-    const startAge = Math.max(1, Math.round(this.props.startBabyAge ?? 1));
+    // every baby is born the same day — all start at the same age, regardless of difficulty
+    const startAge = Math.max(1, Math.round(this.props.startBabyAge ?? 5));
     const mkBaby = (i) => ({
       id: i + 1, name: babyCount > 1 ? 'Baby ' + (i + 1) : 'Baby',
       x: spots[i][0], y: spots[i][1], tx: spots[i][0], ty: spots[i][1],
       life: 100, need: null, needT: 0, asleep: false, sleepPlace: null, careBy: null,
       carried: false, evT: 6 + i * 3, crawlT: i, sleepT: null,
-      ageDays: startAge + i * 2, diaperT: 0, feedT: 0, tummyT: 0,
+      ageDays: startAge, diaperT: 0, feedT: 0, tummyT: 0,
+      pose: null, animMode: null, tummyBackT: null, tummyAuto: false,
       pramCol: [{ body: '#e0b84a', canopy: '#f2d777', onesie: '#f6df8e', cuff: '#fff0b8' }, { body: '#5aa25a', canopy: '#7cc07c', onesie: '#a6e0a2', cuff: '#d6f2cf' }, { body: '#9a6ec4', canopy: '#b78fe0', onesie: '#d0b0ef', cuff: '#ecdcfb' }][i] || { body: '#e0b84a', canopy: '#f2d777', onesie: '#f6df8e', cuff: '#fff0b8' },
-      napPlan: [], nightFeeds: []
+      napPlan: [], nightFeeds: [], tummyPlan: []
     });
     this.g.babies = Array.from({ length: babyCount }, (_, i) => mkBaby(i));
     for (const b of this.g.babies) this.babyDayPlan(b);
@@ -2288,7 +2293,7 @@ class Component extends DCLogic {
       }
       g.chars.forEach(c => { c.nightFed = false; c.ranToday = false; });
       for (const b of g.babies) { const before = this.babyStage(b).key; b.ageDays++; const after = this.babyStage(b).key; if (after !== before) this.log(`${b.name} is now ${b.ageDays} days old — ${this.babyStage(b).label}!`, '#e0b458'); }
-      g.mealServed = [false, false, false]; g.mealDue = -1; g.hotMeal = false;
+      g.mealServed = [false, false, false]; g.mealDue = -1; g.hotMeal = false; g.mealSkipped = null;
       this.scheduleRuns();
       this.scheduleMumOut();
       g.cleanedToday = 0;
@@ -2353,11 +2358,14 @@ class Component extends DCLogic {
   babyStage(b) {
     // birthday party: everyone toddles around like a 1-year-old for the day, regardless of actual age
     const a = this.g.birthdayMode ? 400 : b.ageDays;
-    if (a <= 30)  return { key: 'newborn', label: 'Newborn', sleepH: 18, feedMin: 1,  feedMax: 2, diaperH: 1,   naps: 4, wakes: 4, mobile: null,    moveSpeed: 0,  riskFreq: 0.12, riskDmg: 0.35, tummy: false };
-    if (a <= 90)  return { key: 'infant',  label: 'Young infant', sleepH: 15, feedMin: 2, feedMax: 3, diaperH: 1.6, naps: 3, wakes: 2, mobile: null,   moveSpeed: 0,  riskFreq: 0.3,  riskDmg: 0.55, tummy: true };
-    if (a <= 180) return { key: 'roller',  label: 'Rolling over', sleepH: 14, feedMin: 3, feedMax: 4, diaperH: 2.2, naps: 2, wakes: 1, mobile: 'roll',  moveSpeed: 4,  riskFreq: 0.6,  riskDmg: 0.8,  tummy: false };
-    if (a <= 300) return { key: 'crawler', label: 'Crawling',     sleepH: 13, feedMin: 4, feedMax: 5, diaperH: 2.8, naps: 1, wakes: 1, mobile: 'crawl', moveSpeed: 11, riskFreq: 1.0,  riskDmg: 1.0,  tummy: false };
-    return          { key: 'walker',  label: 'Standing & walking', sleepH: 12, feedMin: 5, feedMax: 6, diaperH: 3.4, naps: 1, wakes: 0, mobile: 'walk',  moveSpeed: 20, riskFreq: 1.6,  riskDmg: 1.3,  tummy: false };
+    let st;
+    // tummy: false = no tummy-time need · 'flip' = a carer must turn Baby back after · 'auto' = Baby rolls back on their own
+    if (a <= 30)  st = { key: 'newborn', label: 'Newborn', sleepH: 18, feedMin: 1,  feedMax: 2, diaperH: 1,   naps: 4, wakes: 4, mobile: null,    moveSpeed: 0,  riskFreq: 0.12, riskDmg: 0.35, tummy: false };
+    else if (a <= 90)  st = { key: 'infant',  label: 'Young infant', sleepH: 15, feedMin: 2, feedMax: 3, diaperH: 1.6, naps: 3, wakes: 2, mobile: null,   moveSpeed: 0,  riskFreq: 0.3,  riskDmg: 0.55, tummy: 'flip' };
+    else if (a <= 180) st = { key: 'roller',  label: 'Rolling over', sleepH: 14, feedMin: 3, feedMax: 4, diaperH: 2.2, naps: 2, wakes: 1, mobile: 'roll',  moveSpeed: 4,  riskFreq: 0.6,  riskDmg: 0.8,  tummy: 'auto' };
+    else if (a <= 300) st = { key: 'crawler', label: 'Crawling',     sleepH: 13, feedMin: 4, feedMax: 5, diaperH: 2.8, naps: 2, wakes: 1, mobile: 'crawl', moveSpeed: 11, riskFreq: 1.0,  riskDmg: 1.0,  tummy: false };
+    else st = { key: 'walker',  label: 'Standing & walking', sleepH: 12, feedMin: 5, feedMax: 6, diaperH: 3.4, naps: 2, wakes: 0, mobile: 'walk',  moveSpeed: 20, riskFreq: 1.6,  riskDmg: 1.3,  tummy: false };
+    return st;
   }
   babyDayPlan(b) {
     const st = this.babyStage(b);
@@ -2369,10 +2377,13 @@ class Component extends DCLogic {
     const wakes = [];
     for (let i = 0; i < st.wakes; i++) wakes.push(+((22.5 + i * (7 / Math.max(1, st.wakes)) + this.rand(0, 0.8)) % 24).toFixed(2));
     b.nightFeeds = wakes;
+    // two tummy-time sessions/day, spread across the awake window, for stages that need it
+    const tummy = [];
+    if (st.tummy) { for (let i = 0; i < 2; i++) tummy.push(+(9 + i * 7 + this.rand(-0.5, 0.5)).toFixed(2)); }
+    b.tummyPlan = tummy;
     // reset cadence timers (game-hours)
     b.diaperT = this.rand(0.3, st.diaperH);
     b.feedT = this.rand(st.feedMin, st.feedMax);
-    b.tummyT = st.tummy ? this.rand(1, 3) : 0;
     b.playT = this.rand(2, 4);
   }
   planWeek() {
@@ -2433,8 +2444,13 @@ class Component extends DCLogic {
         for (const c of g.chars) if (c.out <= 0 && !c.task?.sleep) c.life = Math.max(0, c.life - gh * 1.1);
         if (!this._hungWarn || performance.now() - this._hungWarn > 8000) { this._hungWarn = performance.now(); this.log(`The family is getting hungry — no ${g.mealNames[g.mealDue]} yet!`, '#d4674f'); }
       }
-      // meal window expired without cooking
-      if (g.hour >= g.mealTimes[g.mealDue] + 4) { this.log(`${g.mealNames[g.mealDue]} was skipped — everyone's worn down.`, '#d4674f'); g.mealServed[g.mealDue] = true; g.mealDue = -1; }
+      // meal window expired without cooking — a skipped meal costs everyone at home 10 life outright
+      if (g.hour >= g.mealTimes[g.mealDue] + 4) {
+        for (const c of g.chars) if (c.out <= 0 && !c.task?.sleep) c.life = Math.max(0, c.life - 10);
+        this.log(`${g.mealNames[g.mealDue]} was skipped — everyone's worn down. −10 life`, '#d4674f');
+        g.mealSkipped = g.mealNames[g.mealDue];
+        g.mealServed[g.mealDue] = true; g.mealDue = -1;
+      }
     }
     // hot meal sits out for a while; adults at home eat from it (heal), then it's cleared
     if (g.hotMeal) {
@@ -2450,7 +2466,7 @@ class Component extends DCLogic {
     g.pantry = Math.max(0, g.pantry - 18);
     if (g.mealDue >= 0) g.mealServed[g.mealDue] = true;
     const nm = g.mealDue >= 0 ? g.mealNames[g.mealDue] : 'a meal';
-    g.mealDue = -1; g.hotMeal = true; g.hotMealT = 40; g.chars.forEach(c => c.ateMeal = false);
+    g.mealDue = -1; g.mealSkipped = null; g.hotMeal = true; g.hotMealT = 40; g.chars.forEach(c => c.ateMeal = false);
     g.mealSpread = this.rollMealSpread();
     this.sfx('chime');
     this.log(`${ch.name} cooked ${nm}! The family gathers in the kitchen to eat.`, '#8fae7e');
@@ -2497,7 +2513,27 @@ class Component extends DCLogic {
 
   stepBaby(b, dt, gh, night) {
     const g = this.g, diff = g.diff;
-    if (b.carried) { const c = g.chars.find(c => c.carryBaby === b.id); if (c) { b.x = c.x + 8; b.y = c.y + 4; } return; }
+    if (b.carried) { const c = g.chars.find(c => c.carryBaby === b.id); if (c) { b.x = c.x + 8; b.y = c.y + 4; } if (b.pose) { b.pose = null; b.tummyBackT = null; } return; }
+    if (b.pose === 'belly') {
+      // tummy time: Baby stays put, face-down, until flipped back (by a carer, or on their own)
+      if (b.tummyBackT != null) {
+        b.tummyBackT -= dt;
+        if (b.tummyBackT <= 0) {
+          b.tummyBackT = null;
+          if (b.tummyAuto) { b.pose = null; this.log(`${b.name} rolled back onto their back on their own.`, '#8fae7e'); }
+          else if (!b.need) { b.need = { key: 'tummyBack', stage: 'fussy', t: 0 }; this.log(`${b.name} needs to be turned back onto their back.`, '#e0b458'); }
+        }
+      }
+      if (b.need) {
+        b.need.t += dt;
+        if (b.need.stage === 'fussy' && b.need.t > 14 / diff) { b.need.stage = 'cry'; b.cryT = 0; this.sfx('wail'); this.log(`${b.name} is CRYING now (${this.babyNeedLbl(b.need.key)} — harder to tell what's wrong).`, '#d4674f'); }
+        if (b.need.stage === 'cry') {
+          b.cryT = (b.cryT ?? 0) - dt; if (b.cryT <= 0) { b.cryT = this.rand(1.6, 2.6); this.sfx('wail'); }
+          b.life = Math.max(0, b.life - gh * 3 * diff);
+        }
+      }
+      return;
+    }
     if (b.asleep) {
       b.life = Math.min(100, b.life + gh * 1.5);
       if (b.sleepPlace === 'crib' && night) {
@@ -2513,36 +2549,52 @@ class Component extends DCLogic {
       return;
     }
     const st = this.babyStage(b);
-    // movement depends on developmental stage
+    // movement depends on developmental stage — Crawling alternates crawl/roll, Standing & walking
+    // alternates walk/crawl/roll; Rolling over always rolls; younger stages don't move at all
     if (st.mobile) {
       b.crawlT -= dt;
       if (b.crawlT <= 0) {
-        b.crawlT = st.mobile === 'roll' ? this.rand(3, 6) : this.rand(2, 5);
+        let mode = st.mobile;
+        if (st.key === 'crawler') mode = Math.random() < 0.3 ? 'roll' : 'crawl';
+        else if (st.key === 'walker') { const r = Math.random(); mode = r < 0.15 ? 'roll' : r < 0.4 ? 'crawl' : 'walk'; }
+        b.animMode = mode;
+        b.crawlT = mode === 'roll' ? this.rand(3, 6) : this.rand(2, 5);
         if (this.g.birthdayMode) {
           // birthday: crawl/toddle through the WHOLE house until it's time to gather for the party
           if (!this.g.birthdayGathered) { b.tx = this.rand(20, 380); b.ty = this.rand(20, 260); }
-        } else if (st.mobile === 'roll') { b.tx = b.x + this.rand(-22, 22); b.ty = b.y + this.rand(-14, 14); }
+        } else if (mode === 'roll') { b.tx = b.x + this.rand(-22, 22); b.ty = b.y + this.rand(-14, 14); }
         else { const s = this.spotIn('living'); b.tx = s.x; b.ty = s.y; }
       }
+      const spd = b.animMode === 'roll' ? 4 : b.animMode === 'crawl' ? 11 : st.moveSpeed;
       const dx = b.tx - b.x, dy = b.ty - b.y, d = Math.hypot(dx, dy);
-      if (d > 2) { b.x += dx / d * st.moveSpeed * dt; b.y += dy / d * st.moveSpeed * dt; }
+      if (d > 2) { b.x += dx / d * spd * dt; b.y += dy / d * spd * dt; }
       if (!this.g.birthdayMode) { b.x = Math.max(103, Math.min(249, b.x)); b.y = Math.max(167, Math.min(265, b.y)); }
     }
     // contented babbling
     b.babbleT = (b.babbleT ?? this.rand(2, 6)) - dt;
     if (b.babbleT <= 0) { b.babbleT = this.rand(4, 9); if (!b.need) this.sfx('babble'); }
+    // Rolling over: every so often Baby spontaneously flips onto their tummy for a bit on their
+    // own, purely for flavour — separate from the twice-daily tummy-time need below
+    if (st.tummy === 'auto' && !b.need && !b.pose && Math.random() < dt * 0.01) {
+      b.pose = 'belly'; b.tummyAuto = true; b.tummyBackT = this.rand(1, 2);
+    }
     const { eff, guard, present } = this.att || this.effAttention('living');
     // nap schedule
     for (let i = 0; i < b.napPlan.length; i++) {
       if (b.napPlan[i] != null && g.hour >= b.napPlan[i] && !b.need) { b.napPlan[i] = null; b.need = { key: 'sleep', stage: 'fussy', t: 0 }; this.log(`${b.name} is getting sleepy — nap time.`, '#e0b458'); }
     }
-    if (g.hour >= 20 && g.hour < 21 && !b.need && !night) { b.need = { key: 'sleep', stage: 'fussy', t: 0 }; this.log(`${b.name} is sleepy — time for the night sleep.`, '#e0b458'); }
+    // bedtime — every stage starts the night around 19:00; flagged so it's always a full
+    // night's sleep (till morning), not treated as just another short nap
+    if (g.hour >= 19 && g.hour < 20 && !b.need && !night) { b.need = { key: 'sleep', stage: 'fussy', t: 0, bedtime: true }; this.log(`${b.name} is sleepy — time for the night sleep.`, '#e0b458'); }
     // cadence needs: diapering & feeding scale with age
     b.diaperT -= gh;
     if (b.diaperT <= 0) { b.diaperT = this.rand(st.diaperH * 0.7, st.diaperH * 1.3); if (!b.need) { const k = Math.random() < 0.35 ? 'dirtyD' : 'wetD'; b.need = { key: k, stage: 'fussy', t: 0 }; this.sfx('fuss'); this.log(`${b.name} needs changing (${this.babyNeedLbl(k)}).`, '#e0b458'); } }
     b.feedT -= gh;
     if (b.feedT <= 0) { b.feedT = this.rand(st.feedMin, st.feedMax); if (!b.need) { b.need = { key: 'hunger', stage: 'fussy', t: 0 }; this.sfx('fuss'); this.log(`${b.name} is hungry — time to nurse.`, '#e0b458'); } }
-    if (st.tummy && b.tummyT > 0) { b.tummyT -= gh; if (b.tummyT <= 0) { b.tummyT = this.rand(2, 3.5); if (!b.need) { b.need = { key: 'tummy', stage: 'fussy', t: 0 }; this.log(`${b.name} needs tummy-time — a carer must hold and turn them.`, '#8fb0c4'); } } }
+    // scheduled tummy-time, twice a day, for the stages that need it
+    for (let i = 0; i < b.tummyPlan.length; i++) {
+      if (b.tummyPlan[i] != null && g.hour >= b.tummyPlan[i] && !b.need) { b.tummyPlan[i] = null; b.need = { key: 'tummy', stage: 'fussy', t: 0 }; this.log(`${b.name} needs tummy-time — a carer must lay them down.`, '#8fb0c4'); }
+    }
     b.playT -= gh; if (b.playT <= 0) { b.playT = this.rand(3, 6); if (!b.need) { b.need = { key: 'play', stage: 'fussy', t: 0 }; this.log(`${b.name} wants someone to play with them.`, '#8fb0c4'); } }
     // random events / incidents — risk & speed scale with mobility
     b.evT -= dt;
@@ -2563,7 +2615,7 @@ class Component extends DCLogic {
         const lists = {
           roll:  [['roll', 'rolled toward the table edge', 5, 10], ['toy', 'got startled by a falling toy', 3, 7], ['blanket', 'rolled face-into a blanket', 6, 11]],
           crawl: [['crawl', 'crawled toward the stairs', 8, 14], ['socket', 'crawled to the power socket', 10, 16], ['toy', 'put a small toy in their mouth', 6, 12], ['door', 'nearly pinched fingers in a door', 6, 12]],
-          walk:  [['fall', 'stood up and toppled over', 9, 17], ['socket', 'reached for the power socket', 12, 19], ['climb', 'tried to climb the sofa', 10, 18], ['door', 'slammed a hand in the door', 8, 15]]
+          walk:  [['fall', 'stood up and toppled over', 9, 17], ['fall', 'took a few wobbly steps and tumbled over', 7, 14], ['socket', 'reached for the power socket', 12, 19], ['climb', 'tried to climb the sofa', 10, 18], ['door', 'slammed a hand in the door', 8, 15]]
         };
         const arr = lists[st.mobile] || lists.crawl;
         const inc = arr[Math.floor(Math.random() * arr.length)];
@@ -2596,7 +2648,7 @@ class Component extends DCLogic {
     }
   }
   babyNeedLbl(k) {
-    return { wetD: 'wet diaper', dirtyD: 'dirty diaper', hunger: 'hungry', thirst: 'thirsty', attention: 'wants attention', closeness: 'needs closeness', sleep: 'sleepy', tummy: 'tummy-time', play: 'wants to play' }[k] || k;
+    return { wetD: 'wet diaper', dirtyD: 'dirty diaper', hunger: 'hungry', thirst: 'thirsty', attention: 'wants attention', closeness: 'needs closeness', sleep: 'sleepy', tummy: 'tummy-time', tummyBack: 'turn onto back', play: 'wants to play' }[k] || k;
   }
   wakeBaby(b, need, why) {
     b.asleep = false; b.sleepT = null;
@@ -2804,7 +2856,7 @@ class Component extends DCLogic {
         if (d.commute) {
           const car = this.g.cars.find(c => !c.by);
           if (car) { car.by = ch.name; ch.usedCar = car; ch.out = d.dur * 0.7; ch.taskRest = this.restOf(d); if (k === 'shopping') ch.wasShopping = true; this.sfx('car'); this.log(`${ch.name} took the car — ${d.lbl.toLowerCase()}.`, '#8fb0c4'); }
-          else { ch.usedCar = null; ch.out = d.dur * 1.2; ch.taskRest = this.restOf(d); if (k === 'shopping') ch.wasShopping = true; this.log(`No car free — ${ch.name} takes the MHD (public transport) — ${d.lbl.toLowerCase()}.`, '#e0b458'); }
+          else { ch.usedCar = null; ch.out = d.dur * 1.2; ch.taskRest = this.restOf(d); if (k === 'shopping') ch.wasShopping = true; this.log(`No car free — ${ch.name} takes public transport — ${d.lbl.toLowerCase()}.`, '#e0b458'); }
           return;
         }
         ch.out = d.dur; ch.taskRest = this.restOf(d); if (k === 'shopping') ch.wasShopping = true; this.log(`${ch.name} left the house: ${d.lbl.toLowerCase()}.`, '#8fb0c4'); return;
@@ -2917,18 +2969,21 @@ class Component extends DCLogic {
       this.log(`${ch.name} can't calm the crying — ${who} can now!`, '#d4674f');
       ch.careTarget = null; return;
     }
+    const skill = ch.attn / 100; // ability to meet the need correctly & efficiently
     if (need.key === 'sleep') {
       if (ch.name === 'Mum') { this.doBreastfeed(ch, b); return; }
       if (this.canPutToSleep(ch)) {
         // carry the baby to the crib instead of teleporting them there
         ch.carryBaby = b.id; b.carried = true;
-        const night = this.g.hour >= 21 || this.g.hour < 6.5;
+        // bedtime (~19:00) is always a full night's sleep, even though it starts before the
+        // literal "night" clock window — otherwise it'd wrongly be treated as a short nap
+        const nightSleep = need.bedtime || this.g.hour >= 21 || this.g.hour < 6.5;
         const r = this.ROOMS.nursery;
         this.pathTo(ch, r.x + 14 + (b.id - 1) * 11, r.y + 40);
         ch.onArrive = () => {
           ch.carryBaby = null; b.carried = false; b.careBy = null;
           b.asleep = true; b.sleepPlace = 'crib';
-          b.sleepT = night ? null : 25;
+          b.sleepT = nightSleep ? null : 25;
           b.need = null;
           b.life = Math.min(100, b.life + 6);
           b.lastServed = this.g.dayN * 24 + this.g.hour;
@@ -2943,7 +2998,24 @@ class Component extends DCLogic {
       this.log(`${ch.name} rocked ${b.name}, but only ${who} can get Baby to sleep.`, '#e0b458');
       ch.careTarget = null; return;
     }
-    const skill = ch.attn / 100; // ability to meet the need correctly & efficiently
+    if (need.key === 'tummy' || need.key === 'tummyBack') {
+      const heal = ch.name === 'Mum' ? 8 : ch.name === 'Dad' ? 5 : Math.round(3 + skill * 5);
+      b.need = null;
+      b.life = Math.min(100, b.life + heal);
+      b.lastServed = this.g.dayN * 24 + this.g.hour;
+      this.sfx('chime');
+      if (need.key === 'tummy') {
+        const st = this.babyStage(b);
+        b.pose = 'belly';
+        b.tummyAuto = st.tummy === 'auto';
+        b.tummyBackT = b.tummyAuto ? 2.5 : 0.83; // ≈15 / ≈5 game-minutes
+        this.log(`${ch.name} lays ${b.name} down for tummy time.`, '#8fae7e');
+      } else {
+        b.pose = null; b.tummyBackT = null;
+        this.log(`${ch.name} turns ${b.name} back onto their back.`, '#8fae7e');
+      }
+      ch.careTarget = null; return;
+    }
     if ((need.key === 'thirst' || need.key === 'hunger') && !isParent) {
       const chance = 0.35 + skill * 0.55;
       if (Math.random() < chance) { this.log(`${ch.name} tried the water bottle — ${b.name} took it!`, '#8fae7e'); }
@@ -2967,6 +3039,26 @@ class Component extends DCLogic {
       }
     }
     ch.careTarget = null;
+    // it's the middle of the night — Baby should go back down in the crib, not wander
+    // off to the living room; only a carer who can put Baby to sleep manages it
+    const night = this.g.hour >= 21 || this.g.hour < 6.5;
+    if (night) {
+      if (this.canPutToSleep(ch)) {
+        const r = this.ROOMS.nursery;
+        ch.carryBaby = b.id; b.carried = true;
+        this.pathTo(ch, r.x + 14 + (b.id - 1) * 11, r.y + 40);
+        ch.onArrive = () => {
+          ch.carryBaby = null; b.carried = false; b.careBy = null;
+          b.asleep = true; b.sleepPlace = 'crib'; b.sleepT = null;
+          this.sfx('lull');
+          this.log(`${b.name} settles back to sleep in the crib.`, '#8fae7e');
+          ch.state = 'watch';
+        };
+      } else {
+        const who = this.babyCount > 1 ? 'Mum, Dad, Granny or Grandpa' : 'Mum or Dad';
+        this.log(`${ch.name} settled ${b.name}, but only ${who} can get Baby back to sleep at night.`, '#e0b458');
+      }
+    }
   }
   doBreastfeed(mum, b) {
     if (mum.careTarget) { mum.careTarget.careBy = null; mum.careTarget = null; }
@@ -2982,6 +3074,7 @@ class Component extends DCLogic {
     const b = mum.careTarget; if (!b) return;
     const night = this.g.hour >= 21 || this.g.hour < 6.5;
     const wasSleep = b.need?.key === 'sleep';
+    const wasBedtime = b.need?.bedtime === true;
     // she's still holding the baby at this point — carry them to wherever they're going next
     // instead of releasing here and teleporting them
     mum.life = Math.max(0, mum.life - 4);
@@ -2996,7 +3089,7 @@ class Component extends DCLogic {
       mum.onArrive = () => {
         mum.carryBaby = null; b.carried = false; b.careBy = null;
         b.asleep = true; b.sleepPlace = 'crib';
-        b.sleepT = night ? null : 25;
+        b.sleepT = (wasBedtime || night) ? null : 25;
         this.sfx('lull');
         this.log(`${b.name} fell asleep in the crib. Shhh…`, '#8fae7e');
         // daytime: she settled one baby, but the others (if any) still need watching —
@@ -3731,21 +3824,62 @@ class Component extends DCLogic {
       if (this.babyCount > 1) { ctx.fillStyle = 'rgba(40,30,20,0.65)'; ctx.fillText(String(b.id), x - 1.5, y + 1); }
       return;
     }
+    if (b.pose === 'belly') {
+      // tummy time: lying face-down, wide awake (no zzz)
+      ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(x - 6, y - 1, 12, 2);
+      ctx.fillStyle = oc; ctx.fillRect(x - 6, y - 3, 9, 5);
+      ctx.fillStyle = cuff; ctx.fillRect(x - 6, y, 9, 2);
+      ctx.fillStyle = '#e8b892'; ctx.fillRect(x + 2, y - 4, 5, 5);
+      ctx.fillStyle = '#2e2620'; ctx.fillRect(x + 5, y - 2, 1, 1);
+      if (this.babyCount > 1) { ctx.font = '6px "Pixelify Sans"'; ctx.fillStyle = 'rgba(40,30,20,0.65)'; ctx.fillText(String(b.id), x - 3, y); }
+      if (b.need) {
+        const cry = b.need.stage === 'cry';
+        const txt = cry ? 'WAAH!' : '?';
+        ctx.font = '7px "Pixelify Sans"'; const w = ctx.measureText(txt).width;
+        ctx.fillStyle = cry ? '#d4674f' : 'rgba(244,240,230,0.92)';
+        ctx.fillRect(x - w / 2 - 3, y - 18, w + 6, 10);
+        ctx.fillStyle = cry ? '#fff' : '#c9862a'; ctx.fillText(txt, x - w / 2, y - 10);
+      }
+      return;
+    }
+    // Crawling alternates a crawl/roll look, Standing & walking alternates walk/crawl/roll —
+    // animMode picks which one this leg of movement is using (see stepBaby)
+    const mode = b.animMode;
+    ctx.save();
+    let bodyY = y, bodyH = 6, headY = y - 7;
+    if (mode === 'roll') {
+      const ang = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 180 % (Math.PI * 2);
+      ctx.translate(x, y); ctx.rotate(ang); ctx.translate(-x, -y);
+    } else if (mode === 'crawl') {
+      bodyY = y + 1; bodyH = 5; headY = y - 5;
+    }
     ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(x - 4, y + 3, 8, 2);
-    ctx.fillStyle = oc; ctx.fillRect(x - 4, y - 2, 8, 6);
-    ctx.fillStyle = cuff; ctx.fillRect(x - 4, y + 2, 8, 2);
+    ctx.fillStyle = oc; ctx.fillRect(x - 4, bodyY - 2, 8, bodyH);
+    ctx.fillStyle = cuff; ctx.fillRect(x - 4, bodyY + bodyH - 4, 8, 2);
     if (this.babyCount > 1) {
       // number on the onesie so it's clear at a glance which baby is which, not just by colour
       ctx.font = '6px "Pixelify Sans"'; ctx.fillStyle = 'rgba(40,30,20,0.75)';
-      ctx.fillText(String(b.id), x - 1.5, y + 2.5);
+      ctx.fillText(String(b.id), x - 1.5, bodyY + 2.5);
     }
-    ctx.fillStyle = '#e8b892'; ctx.fillRect(x - 3, y - 7, 6, 6);
-    ctx.fillStyle = '#8a5a44'; ctx.fillRect(x - 1, y - 8, 2, 1);
-    ctx.fillStyle = '#2e2620'; ctx.fillRect(x - 2, y - 5, 1, 1); ctx.fillRect(x + 1, y - 5, 1, 1);
+    ctx.fillStyle = '#e8b892'; ctx.fillRect(x - 3, headY, 6, 6);
+    ctx.fillStyle = '#8a5a44'; ctx.fillRect(x - 1, headY - 1, 2, 1);
+    ctx.fillStyle = '#2e2620'; ctx.fillRect(x - 2, headY + 2, 1, 1); ctx.fillRect(x + 1, headY + 2, 1, 1);
+    if (mode === 'crawl') {
+      // little hands planted in front, on all fours
+      ctx.fillStyle = '#e8b892'; ctx.fillRect(x - 5, y + 4, 2, 2); ctx.fillRect(x + 3, y + 4, 2, 2);
+    }
+    if (mode === 'walk') {
+      // alternating step, simple 2-frame walk cycle
+      const stepL = Math.floor((typeof performance !== 'undefined' ? performance.now() : Date.now()) / 220) % 2 === 0;
+      ctx.fillStyle = cuff;
+      ctx.fillRect(x - 3, y + 4, 2, stepL ? 3 : 1);
+      ctx.fillRect(x + 1, y + 4, 2, stepL ? 1 : 3);
+    }
     if (this.g.birthdayMode) {
       ctx.fillStyle = (b.pramCol && b.pramCol.body) || '#e0b458';
-      ctx.beginPath(); ctx.moveTo(x - 3, y - 8); ctx.lineTo(x + 3, y - 8); ctx.lineTo(x, y - 14); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x - 3, headY - 1); ctx.lineTo(x + 3, headY - 1); ctx.lineTo(x, headY - 7); ctx.closePath(); ctx.fill();
     }
+    ctx.restore();
     if (b.need) {
       const cry = b.need.stage === 'cry';
       const txt = cry ? 'WAAH!' : '?';
@@ -3759,7 +3893,7 @@ class Component extends DCLogic {
 
   // ---------- render vals ----------
   renderVals() {
-    const g = this.g || { chars: [], log: [], babies: [], hour: 7, dayN: 1, weather: 'Sunny', speed: 1 };
+    const g = this.g || { chars: [], log: [], babies: [], hour: 7, dayN: 1, weather: 'Sunny', speed: 1, started: false, over: false, paused: false, pantry: 0, hotMeal: false, mealDue: -1, mealSkipped: null, mealNames: [], cleanLeft: 0, plantsDry: false, tutCmd: [], tutStep: 0 };
     const h = Math.floor(g.hour), m = Math.floor((g.hour % 1) * 60);
     const lifeC = (v) => v > 60 ? '#8fae7e' : v > 40 ? '#e0b458' : '#d4674f';
     const att = this.att || { eff: 0, guard: null, present: [] };
@@ -3791,22 +3925,6 @@ class Component extends DCLogic {
     const th = themes[this.theme ?? 0];
     const themeVars = `--bg:${th.bg};--panel:${th.panel};--border:${th.border};--panel2:${th.panel2};--acc2:${th.acc2};--btn:${th.btn};--inset:${th.inset};--title:${th.title};--accent:${th.accent}`;
     const babies = g.babies;
-    const roster = g.chars.map(ch => {
-      const sel = g.sel === ch.name;
-      const inRoom = att.present?.includes(ch);
-      let status = ch.out > 0 ? 'Out of the house' : ch.task?.sleep ? 'Sleeping' : ch.task?.key === 'care' ? 'Tending to Baby' : ch.task?.key === 'feed' ? 'Nursing Baby' : ch.task ? this.NEEDS[ch.task.key]?.lbl : ch.state === 'watch' ? (att.guard === ch ? (att.eff > 70 ? 'Watching closely' : att.eff > 40 ? 'Watching Baby' : 'Distracted!') : 'With Baby') : ch.pend ? `Wants: ${this.NEEDS[ch.pend].lbl.toLowerCase()}` : 'Idle';
-      if (ch.sick) status = 'SICK · ' + status;
-      // urgent = life bar in the red — they badly need sleep/rest or whatever they're short on
-      const urgent = ch.life <= 40;
-      return {
-        name: ch.name, shirt: ch.look.shirt, hair: ch.look.hair,
-        lifeW: Math.round(ch.life) + '%', lifeC: lifeC(ch.life),
-        status, statusC: ch.sick ? '#d4674f' : inRoom ? '#8fae7e' : '#b3a48e',
-        bg: sel ? 'var(--btn)' : 'var(--panel)', border: sel ? 'var(--title)' : urgent ? '#d4674f' : 'var(--border)',
-        op: ch.out > 0 ? .55 : 1, urgent, urgentAnim: urgent ? 'animation:urgentPulse 0.9s ease-in-out infinite' : '',
-        onSel: () => { g.sel = ch.name; this.forceUpdate(); }
-      };
-    });
     const sel = g.chars.find(c => c.name === g.sel);
     const commands = [];
     if (sel && !g.over) {
@@ -3830,6 +3948,22 @@ class Component extends DCLogic {
       mk(g.cleanLeft > 0 ? `Clean a room (${g.cleanLeft} left)` : 'Clean (all done)', () => this.cmdClean(sel), busyOut || g.cleanLeft <= 0);
       mk(g.plantsDry ? 'Water the plants' : 'Water (not needed)', () => this.cmdWater(sel), busyOut || !g.plantsDry);
     }
+    const roster = g.chars.map(ch => {
+      const isSel = g.sel === ch.name;
+      const inRoom = att.present?.includes(ch);
+      let status = ch.out > 0 ? 'Out of the house' : ch.task?.sleep ? 'Sleeping' : ch.task?.key === 'care' ? 'Tending to Baby' : ch.task?.key === 'feed' ? 'Nursing Baby' : ch.task ? this.NEEDS[ch.task.key]?.lbl : ch.state === 'watch' ? (att.guard === ch ? (att.eff > 70 ? 'Watching closely' : att.eff > 40 ? 'Watching Baby' : 'Distracted!') : 'With Baby') : ch.pend ? `Wants: ${this.NEEDS[ch.pend].lbl.toLowerCase()}` : 'Idle';
+      if (ch.sick) status = 'SICK · ' + status;
+      // urgent = life bar in the red — they badly need sleep/rest or whatever they're short on
+      const urgent = ch.life <= 40;
+      return {
+        name: ch.name, shirt: ch.look.shirt, hair: ch.look.hair,
+        lifeW: Math.round(ch.life) + '%', lifeC: lifeC(ch.life),
+        status, statusC: ch.sick ? '#d4674f' : inRoom ? '#8fae7e' : '#b3a48e',
+        bg: isSel ? 'var(--btn)' : 'var(--panel)', border: isSel ? 'var(--title)' : urgent ? '#d4674f' : 'var(--border)',
+        op: ch.out > 0 ? .55 : 1, urgent, urgentAnim: urgent ? 'animation:urgentPulse 0.9s ease-in-out infinite' : '',
+        onSel: () => { g.sel = ch.name; this.forceUpdate(); }
+      };
+    });
     const babyList = babies.map(bb => {
       const st = this.babyStage(bb);
       const strolling = !!this.g.chars.find(c => c.carryBaby === bb.id && c.out > 0);
@@ -3849,8 +3983,8 @@ class Component extends DCLogic {
     const awayList = g.chars.filter(c => c.out > 0).map(c => c.name + (c.carryBaby ? ' +Baby' : ''));
     const tutPages = [
       { t: 'BABY WATCH', b: `A cosy household of SIX adults — and one Baby who must NEVER be left alone.\n\nYour job: keep someone watching Baby at all times, while every adult still gets to eat, sleep, use the WC and go to work. Keep every life bar out of the red.` },
-      { t: 'THE HOUSE', b: `The map shows every room — KITCHEN, BATH, BEDROOM, NURSERY, LIVING ROOM and each adult's room. Baby crawls around the LIVING ROOM.\n\nThe EXIT (left) leads to the YARD below: a driveway with TWO CARS and a little garden. Adults drive to work when a car is free — otherwise they take the MHD (public transport), which takes longer.` },
-      { t: 'THE FAMILY', b: `Left panel = the roster. Each person has a LIFE BAR:\n\n• green = fine\n• yellow = getting low\n• red = danger, they may get sick\n\nUnder each bar is what they're doing right now. Some adults are calmer watchers than others — you'll learn who by watching them.` },
+      { t: 'THE HOUSE', b: `The map shows every room — KITCHEN, BATH, BEDROOM, NURSERY, LIVING ROOM and each adult's room. Baby crawls around the LIVING ROOM.\n\nThe EXIT (left) leads to the YARD below: a driveway with TWO CARS and a little garden. Adults drive to work when a car is free — otherwise they take public transport, which takes longer.` },
+      { t: 'THE FAMILY', b: `Right panel, top grid = the roster — all six adults, always visible. Each person has a LIFE BAR:\n\n• green = fine\n• yellow = getting low\n• red = danger, they may get sick\n\nUnder each bar is what they're doing right now. Some adults are calmer watchers than others — you'll learn who by watching them.` },
       { t: 'GIVING ORDERS', b: `SELECT a person — click them on the map or in the roster.\n\nTheir COMMANDS appear on the right: Watch Baby, Care, Nap, Do need… Click one to give the order.` },
       { t: 'TRY IT', b: `Now practise! When you press Start, the day begins.\n\n➔ Pick ONE adult and give them a command.\n➔ Then pick a SECOND adult and give them a command.\n\nA tip banner will track your progress. Remember the golden rule: Baby always needs a watcher. Good luck!` }
     ];
@@ -3858,7 +3992,7 @@ class Component extends DCLogic {
     const onTut = !g.started && !g.over;
     return {
       cvRef: (el) => { this.cv = el; },
-      buildTag: 'build 2026-07-27-r22',
+      buildTag: 'build 2026-07-30-r28',
       clock: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
       dayN: g.dayN,
       diffBadge: this.diffName,
@@ -3873,8 +4007,8 @@ class Component extends DCLogic {
       babyList,
       awayList, showAway: awayList.length > 0, awayTxt: 'Away: ' + awayList.join(' · '),
       pantryW: Math.round(g.pantry) + '%', pantryC: g.pantry < 20 ? '#d4674f' : g.pantry < 45 ? '#e0b458' : '#8fae7e',
-      mealTxt: g.hotMeal ? '🍲 Meal on the table' : g.mealDue >= 0 ? `⚠ ${g.mealNames[g.mealDue]} — needs cooking!` : 'Meals: on track',
-      mealC: g.mealDue >= 0 && !g.hotMeal ? '#d4674f' : '#8fae7e',
+      mealTxt: g.hotMeal ? '🍲 Meal on the table' : g.mealDue >= 0 ? `⚠ ${g.mealNames[g.mealDue]} — needs cooking!` : g.mealSkipped ? `⚠ ${g.mealSkipped} was skipped!` : 'Meals: on track',
+      mealC: !g.hotMeal && (g.mealDue >= 0 || g.mealSkipped) ? '#d4674f' : '#8fae7e',
       cleanTxt: g.cleanLeft > 0 ? `🧹 Cleaning: ${g.cleanLeft} room${g.cleanLeft > 1 ? 's' : ''} left` : '',
       showClean: g.cleanLeft > 0,
       showPlants: g.plantsDry,
@@ -3882,7 +4016,7 @@ class Component extends DCLogic {
       selName: sel ? sel.name : 'Nobody',
       selInfo: sel ? `Life ${Math.round(sel.life)}%${sel.sick ? ' · SICK' : ''}` : 'Click a character to command them',
       commands,
-      log: g.log.slice(0, 12),
+      log: g.log.slice(0, 12).map((e, i) => ({ ...e, sz: i === 0 ? '18px' : '15px', wt: i === 0 ? '700' : '400' })),
       canvasClick: (e) => {
         const r = this.cv.getBoundingClientRect();
         const mx = (e.clientX - r.left) / 2, my = (e.clientY - r.top) / 2;
