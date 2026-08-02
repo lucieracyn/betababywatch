@@ -1864,7 +1864,6 @@ a{color:#d97e54;text-decoration:none} a:hover{color:#e0b458}
 <div style="min-height:100vh;background:var(--bg);{{ themeVars }};font-family:'Pixelify Sans',monospace;color:#efe6d8;display:flex;flex-direction:column;align-items:center;padding:14px;gap:10px;box-sizing:border-box">
   <div style="width:1360px;max-width:100%;display:flex;align-items:center;gap:14px;background:{{ themePanel }};border:2px solid {{ themeBorder }};padding:8px 14px;border-radius:4px">
     <div style="font-family:'Silkscreen','Pixelify Sans',monospace;font-size:18px;font-weight:700;color:{{ themeTitle }};letter-spacing:0.5px">BABY WATCH</div>
-    <div title="build marker — confirms you're looking at the latest pushed version" style="font-family:'VT323',monospace;font-size:12px;color:#6a5f50">{{ buildTag }}</div>
     <div style="font-family:'VT323',monospace;font-size:20px;color:#b3a48e">Day {{ dayN }}/366 · {{ clock }}</div>
     <div style="font-family:'VT323',monospace;font-size:17px;color:var(--title);background:var(--inset);border:1px solid var(--border);border-radius:3px;padding:3px 8px">{{ diffBadge }}</div>
     <div style="display:flex;align-items:center;gap:6px;font-family:'VT323',monospace;font-size:20px;color:{{ weatherColor }}">{{ weatherIcon }}<span>{{ weatherLabel }}</span></div>
@@ -2266,13 +2265,12 @@ class Component extends DCLogic {
   }
   step(dt) {
     const g = this.g, gh = dt / (10 * this.pacingFactor()); // 10 real s = 1 game hour (scaled by early-game pacing ramp)
-    const prevHour = g.hour;
     g.hour += gh;
-    if (g.hour >= 24) { g.hour -= 24; }
-    // must be an actual crossing of 6:30, not just "close to it" — at higher game speeds a
-    // single game-hour step can be wide enough that two consecutive frames both land within
-    // epsilon of 6.5, double-firing the day rollover and silently skipping a day
-    if (prevHour < 6.5 && g.hour >= 6.5) {
+    // a new calendar day starts at midnight, not whenever the household happens to wake up —
+    // dt is always well under 24h per frame, so this wrap can only ever fire once per frame
+    let crossedMidnight = false;
+    if (g.hour >= 24) { g.hour -= 24; crossedMidnight = true; }
+    if (crossedMidnight) {
       g.dayN++;
       if (g.dayN === 366) {
         // the extra day — a full year has passed. Set up the birthday party day: babies get to
@@ -3052,6 +3050,9 @@ class Component extends DCLogic {
     if (ch.careTarget && ch.careTarget !== b) { ch.careTarget.careBy = null; ch.careTarget = null; }
     b = b || this.priorityBaby({ needsCare: true, ch });
     if (!b || !b.need) return;
+    // clear any stale task (e.g. asleep) before taking this on — otherwise a carer picked up
+    // mid-nap keeps rendering in their sleep pose while they walk off to go handle it
+    ch.task = null;
     this.releaseCarry(ch, b);
     b.careBy = ch.name; ch.careTarget = b;
     // every caregiver takes at least ~10 in-game minutes; less attentive/skilled carers take longer
@@ -3196,6 +3197,8 @@ class Component extends DCLogic {
   doBreastfeed(mum, b) {
     if (mum.careTarget) { mum.careTarget.careBy = null; mum.careTarget = null; }
     b = b || this.priorityBaby({ needsCare: true }) || this.priorityBaby() || this.g.babies[0];
+    // clear any stale task (e.g. asleep) before she heads off to nurse
+    mum.task = null;
     this.releaseCarry(mum, b);
     const r = this.ROOMS.nursery;
     mum.carryBaby = b.id; b.carried = true; b.careBy = 'Mum'; mum.careTarget = b;
@@ -4134,7 +4137,7 @@ class Component extends DCLogic {
     const onTut = !g.started && !g.over;
     return {
       cvRef: (el) => { this.cv = el; },
-      buildTag: 'build 2026-07-30-r31',
+      buildTag: 'build 2026-07-30-r33',
       clock: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
       dayN: g.dayN,
       diffBadge: this.diffName,
@@ -4158,7 +4161,7 @@ class Component extends DCLogic {
       selName: sel ? sel.name : 'Nobody',
       selInfo: sel ? `Life ${Math.round(sel.life)}%${sel.sick ? ' · SICK' : ''}` : 'Click a character to command them',
       commands,
-      log: g.log.slice(0, 12).map((e, i) => ({ ...e, sz: i === 0 ? '18px' : '15px', wt: i === 0 ? '700' : '400' })),
+      log: g.log.slice(0, 12).map((e, i) => ({ ...e, sz: i === 0 ? '18px' : '15px', wt: '400' })),
       canvasClick: (e) => {
         const r = this.cv.getBoundingClientRect();
         const mx = (e.clientX - r.left) / 2, my = (e.clientY - r.top) / 2;
