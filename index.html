@@ -2073,6 +2073,7 @@ class Component extends DCLogic {
       case 'over': seq([392, 330, 262, 196], 0.16, 'sawtooth', .12); break;
       case 'car': tone(110, 0.3, 'sawtooth', .08, 180); break;
       case 'drums': { tone(85, 0.09, 'square', .16, 45); setTimeout(() => this.actx && !this.muted && tone(240, 0.05, 'triangle', .10, 160), 90); break; }
+      case 'hammer': { tone(170, 0.07, 'square', .15, 85); setTimeout(() => this.actx && !this.muted && tone(2100, 0.035, 'triangle', .06, 1300), 45); break; }
       case 'blowout': {
         // low sputtering "wet fart": wobbling low sawtooth + filtered noise burst
         const o = ac.createOscillator(), g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
@@ -2131,6 +2132,7 @@ class Component extends DCLogic {
       fix:     { lbl: 'Fix something', room: 'living', dur: 12, restP: [-5, 5], noise: .5 },
       garden:  { lbl: 'Garden work', out: 1, dur: 26, restP: [-5, 15] },
       movies:  { lbl: 'Watch movies', room: 'desk', dur: 16, rest: 12 },
+      watchTV: { lbl: 'Watch TV', room: 'living', dur: 15, rest: 10, noise: .8 },
       phone:   { lbl: 'Scroll phone', room: 'living', dur: 10, rest: 8, phone: 1 },
       party:   { lbl: 'Go to a party', out: 1, dur: 60, rest: 16 },
       water:   { lbl: 'Water the plants', room: 'living', dur: 8, rest: 3, noise: .05 },
@@ -2152,6 +2154,7 @@ class Component extends DCLogic {
       pantry: 100, mealTimes: [7.5, 12.5, 18.5], mealNames: ['breakfast', 'lunch', 'dinner'],
       mealServed: [false, false, false], mealDue: -1, mealDueSince: 0, mealSkipped: null, cooking: false, hotMeal: false, hotMealT: 0,
       cleanDueDay: 2, cleanLeft: 0, cleanTotal: 3, cleanedToday: 0, washing: false, washT: 0, dadRunDays: [],
+      tvDays: [], tvAt: null, tvDoneToday: false,
       plantsDry: false, plantsWaterDay: 4, wcOccupiedBy: null, stains: [],
       cars: [{ by: null, x: 150, col: '#c25b4a' }, { by: null, x: 250, col: '#3f6f8f' }],
       hour: 6.5, dayN: 1, weather: 'Sunny', weatherT: 0,
@@ -2214,6 +2217,8 @@ class Component extends DCLogic {
     const d = this.NEEDS[key];
     if (d.out) return { x: 10, y: 136 };
     if (key === 'eat') return { x: this.ROOMS.kitchen.x + 54, y: this.ROOMS.kitchen.y + 56 }; // the dining table, not just "somewhere in the kitchen"
+    if (key === 'movies') { const r = this.ROOMS.uncle; return { x: r.x + 19, y: 206 }; } // his desk chair, facing the monitor
+    if (key === 'watchTV') { const r = this.ROOMS.living; return { x: r.x + 16, y: ch.name === 'Grandpa' ? 231 : 213 }; } // the sofa, facing the TV
     if (d.room === 'own') return key === 'drums' ? { x: this.ROOMS[ch.own].x + 70, y: 244 } : this.spotIn(ch.own);
     if (d.room === 'desk') { const r = this.ROOMS[ch.desk === 'bed' ? 'bed' : 'uncle']; return { x: r.x + r.w - 20, y: r.y + 30 }; }
     return this.spotIn(d.room);
@@ -2335,6 +2340,7 @@ class Component extends DCLogic {
       this.scheduleMumOut();
     }
     this.stepMeals(dt, gh);
+    this.stepTV(dt, gh);
     g.weatherT -= dt; if (g.weatherT <= 0) this.pickWeather();
     if (g.shake > 0) g.shake -= dt;
     const night = g.hour >= 21 || g.hour < 6.5;
@@ -2394,6 +2400,10 @@ class Component extends DCLogic {
     const days = [0, 1, 2, 3, 4, 5, 6]; const pick = [];
     while (pick.length < 4) { const i = Math.floor(Math.random() * days.length); pick.push(base + days.splice(i, 1)[0]); }
     this.g.dadRunDays = pick;
+    // the news is on at least 3 of the next 7 days — Granny & Grandpa want to watch together
+    const tvDays = [0, 1, 2, 3, 4, 5, 6]; const tvPick = [];
+    while (tvPick.length < 3) { const i = Math.floor(Math.random() * tvDays.length); tvPick.push(base + tvDays.splice(i, 1)[0]); }
+    this.g.tvDays = tvPick;
   }
   scheduleRuns() {    const g = this.g;
     for (const ch of g.chars) {
@@ -2401,6 +2411,8 @@ class Component extends DCLogic {
       if (ch.name === 'Uncle') ch.runAt = this.rand(9, 18);
       else if (ch.name === 'Dad' && g.dadRunDays.includes(g.dayN)) ch.runAt = this.rand(9, 18);
     }
+    g.tvAt = g.tvDays.includes(g.dayN) ? this.rand(17, 20) : null;
+    g.tvDoneToday = false;
   }
   scheduleMumOut() {
     const g = this.g;
@@ -2460,6 +2472,57 @@ class Component extends DCLogic {
     }
     if (g.washing) { g.washT -= dt; if (g.washT <= 0) g.washing = false; }
   }
+  // ---------- TV (Granny/Grandpa's news habit, Uncle's movies, and Baby getting hooked on it) ----------
+  stepTV(dt, gh) {
+    const g = this.g;
+    if (g.tvAt != null && !g.tvDoneToday && g.hour >= g.tvAt) {
+      // the news won't wait — whoever's free (or doing some interruptible chore, or even a
+      // voluntary nap) drops it and tunes in; only skip someone out of the house, actually down
+      // for the night, or actively watching Baby
+      const granny = g.chars.find(c => c.name === 'Granny'), grandpa = g.chars.find(c => c.name === 'Grandpa');
+      let any = false;
+      for (const c of [granny, grandpa]) {
+        if (c && c.out <= 0 && c.state !== 'watch' && !c.task?.night && c.pend !== 'watchTV') {
+          if (c.task) this.interruptTask(c);
+          c.pend = 'watchTV'; any = true;
+        }
+      }
+      if (any) { g.tvDoneToday = true; this.log('The evening news is starting — Granny and Grandpa settle in to watch.', '#b3a48e'); }
+    }
+    const tvOn = g.chars.some(c => c.task?.key === 'watchTV');
+    if (!tvOn) return;
+    // the TV is loud enough to stir a sleeping baby fairly often — whoever put them down will
+    // need to do it again, and again, for as long as the TV is on
+    const sleeper = g.babies.find(b => b.asleep);
+    if (sleeper && Math.random() < dt * 0.05) this.wakeBaby(sleeper, 'closeness', 'The TV blared through the house');
+    // Mum & Dad don't love Baby being parked in front of the screen — one of them steps in
+    for (const b of g.babies) {
+      if (b.carried || b.asleep || b.pose) continue;
+      const parent = g.chars.find(c => (c.name === 'Mum' || c.name === 'Dad') && c.out <= 0 && !c.task && !c.carryBaby);
+      if (!parent) continue;
+      this.interruptTask(parent);
+      if (Math.random() < 0.5) {
+        // carry Baby away from the TV — holding a fussy, TV-starved baby wears the carer down
+        parent.carryBaby = b.id; b.carried = true; b.careBy = parent.name;
+        parent.state = 'tvGuard'; parent.task = { key: 'tvGuard', t: this.rand(6, 12) };
+        const r = this.ROOMS[parent.own];
+        this.pathTo(parent, r.x + 40, 40);
+        this.log(`${parent.name} isn't happy about Baby watching TV and carries them away.`, '#e0b458');
+      } else if (this.canPutToSleep(parent)) {
+        parent.carryBaby = b.id; b.carried = true; parent.state = 'tvGuard';
+        const r = this.ROOMS.nursery;
+        this.pathTo(parent, r.x + 14 + (b.id - 1) * 11, r.y + 40);
+        parent.onArrive = () => {
+          parent.carryBaby = null; b.carried = false; b.careBy = null;
+          b.asleep = true; b.sleepPlace = 'crib'; b.sleepT = this.rand(15, 25);
+          this.sfx('lull');
+          this.log(`${parent.name} tries to get Baby down for a nap, away from the noise.`, '#8fae7e');
+          parent.state = 'watch';
+        };
+      }
+      break; // one intervention per tick is enough — avoid both parents piling on at once
+    }
+  }
   rollMealSpread() { const r = n => Math.floor(Math.random() * n); return { bakery: r(6), produce: r(6), meal: r(4), drink: r(4) }; }
   serveMeal(ch) {
     const g = this.g;
@@ -2470,6 +2533,21 @@ class Component extends DCLogic {
     g.mealSpread = this.rollMealSpread();
     this.sfx('chime');
     this.log(`${ch.name} cooked ${nm}! The family gathers in the kitchen to eat.`, '#8fae7e');
+    // actually walk everyone available to the table — being "in the kitchen to eat" should be
+    // visible, not just a log line that pays out to whoever happened to already be standing there
+    const k = this.ROOMS.kitchen;
+    let seat = 0;
+    for (const c of g.chars) {
+      // not the cook — they're already in the kitchen, and finishTask is still mid-call for
+      // them right now, so clearing ch.task out from under it here would crash it
+      if (c === ch || c.out > 0 || c.state === 'watch' || c.carryBaby || c.task?.night || c.task?.key === 'care' || c.task?.key === 'feed') continue;
+      this.interruptTask(c);
+      const sx = k.x + 40 + (seat % 3) * 14, sy = k.y + 48 + Math.floor(seat / 3) * 14;
+      seat++;
+      this.pathTo(c, sx, sy);
+      c.state = 'idle';
+      c.onArrive = () => { c.state = 'idle'; };
+    }
   }
   gameOver(msg, endedBy) {
     if (this.g.over) return;
@@ -2549,6 +2627,9 @@ class Component extends DCLogic {
       return;
     }
     const st = this.babyStage(b);
+    // the TV hypnotizes Baby — parked in front of the screen, calm and quiet, instead of the
+    // usual crawling/incidents (which is exactly what has Mum and Dad so annoyed about it)
+    const tvOn = this.g.chars.some(c => c.task?.key === 'watchTV');
     // movement depends on developmental stage — Crawling alternates crawl/roll, Standing & walking
     // alternates walk/crawl/roll; Rolling over always rolls; younger stages don't move at all
     if (st.mobile) {
@@ -2562,7 +2643,8 @@ class Component extends DCLogic {
         if (this.g.birthdayMode) {
           // birthday: crawl/toddle through the WHOLE house until it's time to gather for the party
           if (!this.g.birthdayGathered) { b.tx = this.rand(20, 380); b.ty = this.rand(20, 260); }
-        } else if (mode === 'roll') { b.tx = b.x + this.rand(-22, 22); b.ty = b.y + this.rand(-14, 14); }
+        } else if (tvOn) { const r = this.ROOMS.living; b.tx = r.x + 128; b.ty = 222; } // parked, staring at the screen
+        else if (mode === 'roll') { b.tx = b.x + this.rand(-22, 22); b.ty = b.y + this.rand(-14, 14); }
         else { const s = this.spotIn('living'); b.tx = s.x; b.ty = s.y; }
       }
       const spd = b.animMode === 'roll' ? 4 : b.animMode === 'crawl' ? 11 : st.moveSpeed;
@@ -2586,19 +2668,21 @@ class Component extends DCLogic {
     // bedtime — every stage starts the night around 19:00; flagged so it's always a full
     // night's sleep (till morning), not treated as just another short nap
     if (g.hour >= 19 && g.hour < 20 && !b.need && !night) { b.need = { key: 'sleep', stage: 'fussy', t: 0, bedtime: true }; this.log(`${b.name} is sleepy — time for the night sleep.`, '#e0b458'); }
-    // cadence needs: diapering & feeding scale with age
+    // cadence needs: diapering & feeding scale with age — once due, a need stays pending
+    // (timer held at zero) instead of quietly re-rolling and getting lost behind whatever
+    // Baby's already fussing about, so it always gets its turn eventually
     b.diaperT -= gh;
-    if (b.diaperT <= 0) { b.diaperT = this.rand(st.diaperH * 0.7, st.diaperH * 1.3); if (!b.need) { const k = Math.random() < 0.35 ? 'dirtyD' : 'wetD'; b.need = { key: k, stage: 'fussy', t: 0 }; this.sfx('fuss'); this.log(`${b.name} needs changing (${this.babyNeedLbl(k)}).`, '#e0b458'); } }
+    if (b.diaperT <= 0 && !b.need) { b.diaperT = this.rand(st.diaperH * 0.7, st.diaperH * 1.3); const k = Math.random() < 0.35 ? 'dirtyD' : 'wetD'; b.need = { key: k, stage: 'fussy', t: 0 }; this.sfx('fuss'); this.log(`${b.name} needs changing (${this.babyNeedLbl(k)}).`, '#e0b458'); }
     b.feedT -= gh;
-    if (b.feedT <= 0) { b.feedT = this.rand(st.feedMin, st.feedMax); if (!b.need) { b.need = { key: 'hunger', stage: 'fussy', t: 0 }; this.sfx('fuss'); this.log(`${b.name} is hungry — time to nurse.`, '#e0b458'); } }
+    if (b.feedT <= 0 && !b.need) { b.feedT = this.rand(st.feedMin, st.feedMax); b.need = { key: 'hunger', stage: 'fussy', t: 0 }; this.sfx('fuss'); this.log(`${b.name} is hungry — time to nurse.`, '#e0b458'); }
     // scheduled tummy-time, twice a day, for the stages that need it
     for (let i = 0; i < b.tummyPlan.length; i++) {
       if (b.tummyPlan[i] != null && g.hour >= b.tummyPlan[i] && !b.need) { b.tummyPlan[i] = null; b.need = { key: 'tummy', stage: 'fussy', t: 0 }; this.log(`${b.name} needs tummy-time — a carer must lay them down.`, '#8fb0c4'); }
     }
-    b.playT -= gh; if (b.playT <= 0) { b.playT = this.rand(3, 6); if (!b.need) { b.need = { key: 'play', stage: 'fussy', t: 0 }; this.log(`${b.name} wants someone to play with them.`, '#8fb0c4'); } }
+    b.playT -= gh; if (b.playT <= 0 && !b.need) { b.playT = this.rand(3, 6); b.need = { key: 'play', stage: 'fussy', t: 0 }; this.log(`${b.name} wants someone to play with them.`, '#8fb0c4'); }
     // random events / incidents — risk & speed scale with mobility
     b.evT -= dt;
-    if (b.evT <= 0 && !g.birthdayMode) { // no injury risk during the birthday party — it's a celebration, not a challenge
+    if (b.evT <= 0 && !g.birthdayMode && !tvOn) { // no injury risk during the birthday party, or while glued to the TV
       b.evT = this.rand(10, 22) / (diff * Math.max(0.3, st.riskFreq));
       const hot = g.weather === 'Hot', storm = g.weather === 'Storm';
       if (!b.need && Math.random() < (0.5 + (hot ? .1 : 0) + (storm ? .1 : 0))) {
@@ -2716,6 +2800,7 @@ class Component extends DCLogic {
     let drain = 0.15;
     if (ch.pend) { ch.pendT += dt; drain += 1.2; }
     if (ch.state === 'watch') drain += 0.3; // watching still costs (can't just walk away) — eased a bit, not halved
+    if (ch.task?.key === 'tvGuard') drain += 1.0; // fed up, holding a fussy TV-starved baby
     if (ch.sick) drain *= 1.6;
     if (ch.task?.sleep) { drain = 0; ch.life = Math.min(100, ch.life + gh * (ch.interrupted ? 4 : 10) * (ch.sick ? .7 : 1)); }
     ch.life = Math.max(0, ch.life - gh * drain * diff);
@@ -2751,8 +2836,20 @@ class Component extends DCLogic {
     if (ch.state === 'party') return;
     // active task
     if (ch.task) {
+      // adults sleeping the night through wake with the household each morning — the long
+      // countdown (t:999) is just a safety cap, not meant to be what actually wakes them
+      if ((ch.task.key === 'sleepN' && ch.task.night || ch.task.key === 'dozed') && night && g.hour > 6.4 && g.hour < 6.6) {
+        ch.task = null; ch.interrupted = false; ch.state = ch.wasWatching ? 'watch' : 'idle'; ch.wasWatching = false;
+        this.log(`${ch.name} wakes up for the day.`, '#b3a48e');
+        return;
+      }
       ch.task.t -= dt;
       if (ch.task.key === 'drums') { ch.drumT = (ch.drumT ?? 0) - dt; if (ch.drumT <= 0) { ch.drumT = 0.4; this.sfx('drums'); } }
+      // two hammer bangs over the course of fixing something, roughly a third and two-thirds in
+      if (ch.task.key === 'fix') {
+        if (ch.task.t < 8 && !ch.task.hit1) { ch.task.hit1 = true; this.sfx('hammer'); }
+        if (ch.task.t < 4 && !ch.task.hit2) { ch.task.hit2 = true; this.sfx('hammer'); }
+      }
       if (ch.task.t <= 0) { this.finishTask(ch); }
       return;
     }
@@ -2769,8 +2866,13 @@ class Component extends DCLogic {
     // night auto-sleep
     if (night && ch.state !== 'watch') {
       const mumNeeded = ch.name === 'Mum' && g.babies.some(bb => !bb.asleep && !bb.sleepPlace && bb.need && (bb.need.key === 'thirst' || bb.need.key === 'closeness' || bb.need.stage === 'cry'));
-      if (mumNeeded) {
-        // Mum handles night feeds below via auto-care
+      // don't sweep Granny/Grandpa off to bed while tonight's news is still waiting for them —
+      // checking eligibility (not just an already-assigned pend) avoids a one-frame race where
+      // a just-finished chore gets auto-sleep before stepTV has a chance to hand them the pend
+      const tvWaiting = (ch.name === 'Granny' || ch.name === 'Grandpa') && g.tvAt != null && !g.tvDoneToday;
+      if (mumNeeded || tvWaiting) {
+        // Mum handles night feeds below via auto-care; a carer eligible for the TV stays up
+        // instead of being swept off to bed the moment the clock strikes 21:00
       } else if (!ch.task) { this.startSleep(ch, night); return; }
     }
     // own pending need → go do it (unless sole guardian of awake baby)
@@ -2862,7 +2964,9 @@ class Component extends DCLogic {
         ch.out = d.dur; ch.taskRest = this.restOf(d); if (k === 'shopping') ch.wasShopping = true; this.log(`${ch.name} left the house: ${d.lbl.toLowerCase()}.`, '#8fb0c4'); return;
       }
       if (k === 'wc') this.g.wcOccupiedBy = ch.name;
-      ch.task = { key: k, t: d.dur, sleep: d.sleep };
+      // how long he stays absorbed in the movie/TV is random, standing in for "as long as nothing disturbs him"
+      const dur = k === 'movies' ? this.rand(2.5, 30) : k === 'watchTV' ? this.rand(10, 20) : d.dur;
+      ch.task = { key: k, t: dur, sleep: d.sleep };
       // noise while a baby sleeps
       const sleeper = this.g.babies.find(bb => bb.asleep);
       if (sleeper && d.noise && Math.random() < d.noise * ch.noiseP * 2) {
@@ -2907,6 +3011,13 @@ class Component extends DCLogic {
       return;
     }
     if (ch.task.key === 'feed') { this.resolveBreastfeed(ch); ch.task = null; return; }
+    if (ch.task.key === 'tvGuard') {
+      // still holding Baby if the "carry them away" branch was still in progress when time ran out
+      this.releaseCarry(ch);
+      ch.task = null; ch.state = 'watch';
+      this.log(`${ch.name} has had enough and heads back.`, '#b3a48e');
+      return;
+    }
     if (d) { let g = this.restOf(d); if (g > 0 && ch.sick) g *= .7; ch.life = Math.max(0, Math.min(100, ch.life + g)); }
     if (ch.task.key === 'cook') this.serveMeal(ch);
     if (ch.task.key === 'water' && ch.task.chore) {
@@ -2959,15 +3070,36 @@ class Component extends DCLogic {
       this.log(`${ch.name} is tending to ${b.name}…`, '#b3a48e');
     }
   }
+  // if a dozed-off carer is somewhere in the house, the commotion of someone else successfully
+  // handling Baby rouses them — they head off to bed instead of staying slumped where they dropped off
+  wakeDozed(exclude) {
+    const dozer = this.g.chars.find(c => c.task?.key === 'dozed' && c !== exclude);
+    if (!dozer) return;
+    const night = this.g.hour >= 21 || this.g.hour < 6.5;
+    dozer.task = null; dozer.interrupted = false;
+    this.log(`${dozer.name} wakes up and heads to bed.`, '#b3a48e');
+    if (night) this.startSleep(dozer, true); else dozer.state = 'watch';
+  }
   resolveCare(ch) {
     const b = ch.careTarget; if (!b) return; b.careBy = null;
     if (!b.need) { ch.careTarget = null; return; }
     const need = b.need, isParent = ch.name === 'Mum' || ch.name === 'Dad';
+    const night = this.g.hour >= 21 || this.g.hour < 6.5;
     ch.life = Math.max(0, ch.life - 3);
     if (need.stage === 'cry' && !this.canCalmCry(ch)) {
       const who = this.babyCount > 1 ? 'only Mum, Dad, Granny, Grandpa or Auntie' : 'only Mum or Dad';
       this.log(`${ch.name} can't calm the crying — ${who} can now!`, '#d4674f');
       ch.careTarget = null; return;
+    }
+    // an exhausted carer can nod off mid-task at night instead of finishing — Baby's need
+    // stays unmet until someone else steps in, and the sleeper needs to be woken up. Not Mum
+    // though — she's already the one everyone else is relying on to hold it together.
+    if (night && ch.name !== 'Mum' && ch.life <= 40 && Math.random() < 0.05 + (40 - ch.life) / 40 * 0.35) {
+      ch.careTarget = null;
+      ch.task = { key: 'dozed', t: 999, sleep: true };
+      ch.interrupted = true;
+      this.log(`${ch.name} fell asleep while caring for ${b.name}.`, '#e0b458');
+      return;
     }
     const skill = ch.attn / 100; // ability to meet the need correctly & efficiently
     if (need.key === 'sleep') {
@@ -2977,7 +3109,7 @@ class Component extends DCLogic {
         ch.carryBaby = b.id; b.carried = true;
         // bedtime (~19:00) is always a full night's sleep, even though it starts before the
         // literal "night" clock window — otherwise it'd wrongly be treated as a short nap
-        const nightSleep = need.bedtime || this.g.hour >= 21 || this.g.hour < 6.5;
+        const nightSleep = need.bedtime || night;
         const r = this.ROOMS.nursery;
         this.pathTo(ch, r.x + 14 + (b.id - 1) * 11, r.y + 40);
         ch.onArrive = () => {
@@ -2990,6 +3122,7 @@ class Component extends DCLogic {
           this.sfx('lull');
           this.log(`${b.name} fell asleep in the crib. Shhh…`, '#8fae7e');
           ch.state = 'watch';
+          this.wakeDozed(ch);
         };
         this.log(`${ch.name} carries ${b.name} to the crib…`, '#b3a48e');
         ch.careTarget = null; return;
@@ -3014,7 +3147,7 @@ class Component extends DCLogic {
         b.pose = null; b.tummyBackT = null;
         this.log(`${ch.name} turns ${b.name} back onto their back.`, '#8fae7e');
       }
-      ch.careTarget = null; return;
+      ch.careTarget = null; this.wakeDozed(ch); return;
     }
     if ((need.key === 'thirst' || need.key === 'hunger') && !isParent) {
       const chance = 0.35 + skill * 0.55;
@@ -3039,9 +3172,9 @@ class Component extends DCLogic {
       }
     }
     ch.careTarget = null;
+    this.wakeDozed(ch);
     // it's the middle of the night — Baby should go back down in the crib, not wander
     // off to the living room; only a carer who can put Baby to sleep manages it
-    const night = this.g.hour >= 21 || this.g.hour < 6.5;
     if (night) {
       if (this.canPutToSleep(ch)) {
         const r = this.ROOMS.nursery;
@@ -3092,6 +3225,7 @@ class Component extends DCLogic {
         b.sleepT = (wasBedtime || night) ? null : 25;
         this.sfx('lull');
         this.log(`${b.name} fell asleep in the crib. Shhh…`, '#8fae7e');
+        this.wakeDozed(mum);
         // daytime: she settled one baby, but the others (if any) still need watching —
         // go back to 'watch' instead of idling in the nursery; the watch fallback will walk
         // her toward whoever needs her next
@@ -3104,6 +3238,7 @@ class Component extends DCLogic {
         mum.carryBaby = null; b.carried = false; b.careBy = null;
         mum.state = 'watch';
         this.log(`Mum nursed ${b.name}. All better.`, '#8fae7e');
+        this.wakeDozed(mum);
       };
     }
   }
@@ -3624,7 +3759,11 @@ class Component extends DCLogic {
       ctx.fillStyle = '#e8e6ea'; ctx.fillRect(sx - 2, sy + 6, 1, 1); ctx.fillRect(sx, sy + 6, 1, 1); ctx.fillRect(sx + 2, sy + 6, 1, 1);
       ctx.strokeStyle = '#e8e6ea'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(sx - 7, sy + 9); ctx.lineTo(sx + 7, sy + 13); ctx.moveTo(sx + 7, sy + 9); ctx.lineTo(sx - 7, sy + 13); ctx.stroke(); }
     wardrobe(R.uncle.x + 3, 164, 24, 20);
-    P(R.uncle.x + 3, 200, 14, 22, '#5a4a3a'); P(R.uncle.x + 4, 203, 6, 12, '#3a4a5c'); chairS(R.uncle.x + 19, 206); // desk under left window + chair
+    P(R.uncle.x + 3, 200, 14, 22, '#5a4a3a');
+    { const watching = this.g.chars.find(c => c.name === 'Uncle')?.task?.key === 'movies';
+      const scr = watching ? ['#3a5a7a', '#4a6a8a', '#2a4a6a', '#5a7a9a'][Math.floor(performance.now() / 180) % 4] : '#3a4a5c';
+      P(R.uncle.x + 4, 203, 6, 12, scr); }
+    chairS(R.uncle.x + 19, 206); // desk under left window + chair, monitor flickers while he's watching a movie
     drumkit(R.uncle.x + 70, 244);
     // living: triangle floor + quartered rug + sofa + toybox + bookshelf + TV
     { ctx.save(); ctx.beginPath(); ctx.rect(R.living.x + 2, 164, R.living.w - 4, 104); ctx.clip(); ctx.fillStyle = R.living.f; ctx.fillRect(R.living.x + 2, 164, R.living.w - 4, 104); ctx.fillStyle = '#ddd2ba'; const ts2 = 12; for (let y = 164; y < 268; y += ts2) for (let x = R.living.x; x < R.living.x + R.living.w; x += ts2) { ctx.beginPath(); if (((x / ts2) + (y / ts2)) % 2) { ctx.moveTo(x, y); ctx.lineTo(x + ts2, y); ctx.lineTo(x, y + ts2); } else { ctx.moveTo(x + ts2, y); ctx.lineTo(x + ts2, y + ts2); ctx.lineTo(x, y + ts2); } ctx.closePath(); ctx.fill(); } ctx.restore(); }
@@ -3652,9 +3791,12 @@ class Component extends DCLogic {
     P(R.living.x + 142, 176, 14, 30, '#8a6a4a'); P(R.living.x + 144, 179, 10, 3, '#c76a8a'); P(R.living.x + 144, 186, 10, 3, '#7d9b76'); P(R.living.x + 144, 193, 10, 3, '#e0b458');
     P(R.living.x + 4, 176, 6, 6, '#3a3a3a'); P(R.living.x + 5.5, 177.5, 3, 3, '#1d1812'); // socket
     P(R.living.x + 12, 216, 10, 7, '#c76a8a'); // magazine on the sofa seat
-    // TV: big flat screen against the right wall (clear of the doorway)
+    // TV: big flat screen against the right wall (clear of the doorway) — flickers on while someone's watching
     P(R.living.x + 150, 210, 8, 44, '#5a4636');
-    P(R.living.x + 152, 214, 5, 36, '#16161c'); P(R.living.x + 153, 216, 3, 32, '#3a5a6a');
+    P(R.living.x + 152, 214, 5, 36, '#16161c');
+    { const tvOn2 = this.g.chars.some(c => c.task?.key === 'watchTV');
+      const scr2 = tvOn2 ? ['#3a5a6a', '#4a7a8a', '#2a4a5a', '#5a8a9a', '#3a6a7a'][Math.floor(performance.now() / 150) % 5] : '#232019';
+      P(R.living.x + 153, 216, 3, 32, scr2); }
     // nursery: scalloped floor + nicer crib w/ mobile + armchair + bigger changing table
     const nr = this.ROOMS.nursery;
     { ctx.save(); ctx.beginPath(); ctx.rect(nr.x + 2, 164, nr.w - 4, 104); ctx.clip(); ctx.fillStyle = nr.f; ctx.fillRect(nr.x + 2, 164, nr.w - 4, 104); ctx.fillStyle = '#e6d2be'; const rr = 8; for (let ry = 168, r0 = 0; ry < 270; ry += rr, r0++) for (let rx = nr.x + 2 + (r0 % 2) * rr; rx < nr.x + nr.w; rx += rr * 2) { ctx.beginPath(); ctx.arc(rx, ry, rr * 0.7, 0, Math.PI); ctx.fill(); } ctx.restore(); }
@@ -3951,7 +4093,7 @@ class Component extends DCLogic {
     const roster = g.chars.map(ch => {
       const isSel = g.sel === ch.name;
       const inRoom = att.present?.includes(ch);
-      let status = ch.out > 0 ? 'Out of the house' : ch.task?.sleep ? 'Sleeping' : ch.task?.key === 'care' ? 'Tending to Baby' : ch.task?.key === 'feed' ? 'Nursing Baby' : ch.task ? this.NEEDS[ch.task.key]?.lbl : ch.state === 'watch' ? (att.guard === ch ? (att.eff > 70 ? 'Watching closely' : att.eff > 40 ? 'Watching Baby' : 'Distracted!') : 'With Baby') : ch.pend ? `Wants: ${this.NEEDS[ch.pend].lbl.toLowerCase()}` : 'Idle';
+      let status = ch.out > 0 ? 'Out of the house' : ch.task?.key === 'dozed' ? 'Dozed off caring for Baby' : ch.task?.sleep ? 'Sleeping' : ch.task?.key === 'care' ? 'Tending to Baby' : ch.task?.key === 'feed' ? 'Nursing Baby' : ch.task ? this.NEEDS[ch.task.key]?.lbl : ch.state === 'watch' ? (att.guard === ch ? (att.eff > 70 ? 'Watching closely' : att.eff > 40 ? 'Watching Baby' : 'Distracted!') : 'With Baby') : ch.pend ? `Wants: ${this.NEEDS[ch.pend].lbl.toLowerCase()}` : 'Idle';
       if (ch.sick) status = 'SICK · ' + status;
       // urgent = life bar in the red — they badly need sleep/rest or whatever they're short on
       const urgent = ch.life <= 40;
@@ -3992,7 +4134,7 @@ class Component extends DCLogic {
     const onTut = !g.started && !g.over;
     return {
       cvRef: (el) => { this.cv = el; },
-      buildTag: 'build 2026-07-30-r28',
+      buildTag: 'build 2026-07-30-r31',
       clock: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
       dayN: g.dayN,
       diffBadge: this.diffName,
